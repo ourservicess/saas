@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pulse — Real-time Analytics That Actually Makes Sense</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0a0a0f;
+      --bg-elevated: #12121a;
+      --fg: #f0f0f5;
+      --muted: #6b6b80;
+      --accent: #00e5a0;
+      --accent-dim: #00b380;
+      --card: #16161f;
+      --border: #2a2a3a;
+      --glow: rgba(0, 229, 160, 0.15);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      overflow-x: hidden;
+    }
+    h1, h2, h3, h4 { font-family: 'Space Grotesk', sans-serif; }
+
+    /* Background & Grid */
+    .mesh-bg {
+      position: fixed; inset: 0; z-index: -1;
+      background: 
+        radial-gradient(ellipse 80% 50% at 50% -20%, rgba(0, 229, 160, 0.08), transparent),
+        radial-gradient(ellipse 60% 40% at 80% 60%, rgba(0, 180, 128, 0.05), transparent),
+        radial-gradient(ellipse 50% 50% at 20% 80%, rgba(0, 229, 160, 0.04), transparent),
+        var(--bg);
+    }
+    .grid-overlay {
+      position: fixed; inset: 0; z-index: -1;
+      background-image: 
+        linear-gradient(var(--border) 1px, transparent 1px),
+        linear-gradient(90deg, var(--border) 1px, transparent 1px);
+      background-size: 60px 60px;
+      opacity: 0.15;
+      mask-image: radial-gradient(ellipse 70% 50% at 50% 30%, black, transparent);
+    }
+
+    /* Animations */
+    @keyframes float {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      50% { transform: translateY(-20px) rotate(2deg); }
+    }
+    @keyframes slide-up {
+      from { opacity: 0; transform: translateY(40px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-on-scroll {
+      opacity: 0; transform: translateY(40px);
+      transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1), transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .animate-on-scroll.visible { opacity: 1; transform: translateY(0); }
+    .stagger-1 { transition-delay: 0.1s; }
+    .stagger-2 { transition-delay: 0.2s; }
+    .stagger-3 { transition-delay: 0.3s; }
+    .hero-title { animation: slide-up 1s cubic-bezier(0.16, 1, 0.3, 1) 0.2s both; }
+    .hero-subtitle { animation: slide-up 1s cubic-bezier(0.16, 1, 0.3, 1) 0.4s both; }
+    .hero-cta { animation: slide-up 1s cubic-bezier(0.16, 1, 0.3, 1) 0.6s both; }
+    .hero-visual { animation: slide-up 1.2s cubic-bezier(0.16, 1, 0.3, 1) 0.5s both; }
+
+    /* Buttons & Links */
+    .btn-primary, .btn-secondary {
+      display: inline-flex; 
+      align-items: center;
+      justify-content: center;
+      text-decoration: none; 
+      font-weight: 600;
+      padding: 14px 32px;
+      border-radius: 8px;
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      position: relative;
+      overflow: hidden;
+      cursor: pointer;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: var(--bg);
+    }
+    .btn-primary::before {
+      content: '';
+      position: absolute; inset: 0;
+      background: linear-gradient(135deg, rgba(255,255,255,0.2), transparent);
+      opacity: 0; transition: opacity 0.3s;
+    }
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 30px rgba(0, 229, 160, 0.3);
+    }
+    .btn-primary:hover::before { opacity: 1; }
+    
+    .btn-secondary {
+      background: transparent;
+      color: var(--fg);
+      border: 1px solid var(--border);
+    }
+    .btn-secondary:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: rgba(0, 229, 160, 0.05);
+    }
+
+    /* Input Field */
+    .input-name {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      color: var(--fg);
+      padding: 14px 20px;
+      border-radius: 8px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 1rem;
+      transition: all 0.3s;
+      outline: none;
+      width: 100%;
+    }
+    .input-name::placeholder {
+      color: var(--muted);
+    }
+    .input-name:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(0, 229, 160, 0.1);
+    }
+
+    /* Cards */
+    .feature-card {
+      background: linear-gradient(135deg, var(--card), rgba(22, 22, 31, 0.5));
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 32px;
+      transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .feature-card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(0, 229, 160, 0.3);
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+    }
+    .feature-icon {
+      width: 48px; height: 48px;
+      background: rgba(0, 229, 160, 0.1);
+      border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: 20px;
+      color: var(--accent);
+    }
+
+    /* Pricing */
+    .pricing-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 40px 32px;
+      transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+      position: relative;
+    }
+    .pricing-card.featured {
+      border-color: var(--accent);
+      background: linear-gradient(135deg, rgba(0, 229, 160, 0.05), var(--card));
+    }
+    .pricing-card.featured::before {
+      content: 'Most Popular';
+      position: absolute; top: -12px; left: 50%;
+      transform: translateX(-50%);
+      background: var(--accent); color: var(--bg);
+      font-size: 12px; font-weight: 600;
+      padding: 4px 16px; border-radius: 20px;
+    }
+    .pricing-card:hover {
+      transform: translateY(-8px);
+      box-shadow: 0 30px 60px rgba(0, 0, 0, 0.4);
+    }
+
+    /* Toggle */
+    .toggle-wrapper {
+      display: flex; align-items: center; gap: 12px;
+      background: var(--bg-elevated);
+      padding: 6px; border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+    .toggle-btn {
+      padding: 10px 20px; border-radius: 6px;
+      font-weight: 500; font-size: 14px;
+      transition: all 0.3s; cursor: pointer;
+      background: transparent; color: var(--muted);
+      border: none;
+    }
+    .toggle-btn.active { background: var(--accent); color: var(--bg); }
+
+    /* Dashboard preview */
+    .dashboard-preview {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+    .dashboard-header {
+      background: var(--bg-elevated);
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; gap: 8px;
+    }
+    .dot { width: 10px; height: 10px; border-radius: 50%; }
+    .chart-bar {
+      background: linear-gradient(180deg, var(--accent), var(--accent-dim));
+      border-radius: 4px 4px 0 0;
+    }
+
+    /* Floating elements */
+    .float-element { position: absolute; animation: float 6s ease-in-out infinite; }
+    
+    /* Stats */
+    .stat-number {
+      font-size: 3rem; font-weight: 700;
+      background: linear-gradient(135deg, var(--fg), var(--accent));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    /* Focus states */
+    button:focus-visible, a:focus-visible, input:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+    
+    @keyframes scroll {
+      from { transform: translateX(0); }
+      to { transform: translateX(-50%); }
+    }
+    .logo-scroll { display: flex; animation: scroll 30s linear infinite; }
+    .logo-scroll:hover { animation-play-state: paused; }
+  </style>
+</head>
+<body>
+  <div class="mesh-bg"></div>
+  <div class="grid-overlay"></div>
+
+  <!-- Navigation -->
+  <nav class="fixed top-0 left-0 right-0 z-50 px-6 py-4">
+    <div class="max-w-7xl mx-auto flex items-center justify-between">
+      <a href="#" class="flex items-center gap-2 text-xl font-bold" style="font-family: 'Space Grotesk', sans-serif;">
+        <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
+          <rect width="32" height="32" rx="8" fill="var(--accent)"/>
+          <path d="M10 16L14 20L22 12" stroke="var(--bg)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        Pulse
+      </a>
+      <div class="hidden md:flex items-center gap-8">
+        <a href="#features" class="text-sm hover:text-[var(--accent)] transition-colors">Features</a>
+        <a href="#pricing" class="text-sm hover:text-[var(--accent)] transition-colors">Pricing</a>
+      </div>
+      <div class="flex items-center gap-4">
+        <!-- Nav button gets class for dynamic update -->
+        <a href="https://wa.me/919313519783?text=Hi%2C%20I'm%20...%20I%20want%20to%20start%20a%20free%20trial" class="btn-primary text-sm py-2 px-5 whatsapp-cta" data-msg-template="Hi, I'm {name}. I want to start a free trial" target="_blank">Start Free</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Hero Section -->
+  <section class="min-h-screen flex items-center pt-20 px-6">
+    <div class="max-w-7xl mx-auto w-full">
+      <div class="grid lg:grid-cols-2 gap-12 items-center">
+        <div class="text-center lg:text-left">
+          <div class="hero-title">
+            <span class="inline-block px-4 py-1.5 rounded-full text-sm font-medium mb-6" style="background: rgba(0, 229, 160, 0.1); color: var(--accent); border: 1px solid rgba(0, 229, 160, 0.2);">
+              Now in public beta
+            </span>
+            <h1 class="text-4xl sm:text-5xl lg:text-6xl font-bold leading-tight mb-6">
+              Analytics that<br>
+              <span style="color: var(--accent);">actually make sense</span>
+            </h1>
+          </div>
+          <p class="hero-subtitle text-lg sm:text-xl mb-8 max-w-lg mx-auto lg:mx-0" style="color: var(--muted);">
+            Stop drowning in dashboards. Pulse gives you real-time insights with zero configuration. Set up in minutes, not weeks.
+          </p>
+          
+          <div class="hero-cta flex flex-col sm:flex-row gap-4 justify-center lg:justify-start mb-4">
+            <!-- Name Input Added Here -->
+            <input type="text" id="userName" class="input-name sm:w-64" placeholder="Enter your name...">
+            
+            <!-- Hero button gets class for dynamic update -->
+            <a href="https://wa.me/919313519783?text=Hi%2C%20I'm%20...%20I%20want%20to%20start%20a%20free%20trial" class="btn-primary whatsapp-cta" data-msg-template="Hi, I'm {name}. I want to start a free trial" target="_blank">Start Free Trial</a>
+          </div>
+          
+          <p class="text-xs text-center lg:text-left sm:pl-0 pl-4" style="color: var(--muted);">Type your name, then click the button to message us.</p>
+        </div>
+
+        <!-- Dashboard Preview -->
+        <div class="hero-visual relative">
+          <div class="dashboard-preview">
+            <div class="dashboard-header">
+              <div class="dot" style="background: #ff5f57;"></div>
+              <div class="dot" style="background: #febc2e;"></div>
+              <div class="dot" style="background: #28c840;"></div>
+              <span class="ml-4 text-sm" style="color: var(--muted);">Dashboard — Overview</span>
+            </div>
+            <div class="p-6">
+              <div class="flex items-center justify-between mb-6">
+                <div>
+                  <p class="text-sm mb-1" style="color: var(--muted);">Total Revenue</p>
+                  <p class="text-3xl font-bold">$48,294</p>
+                </div>
+                <span class="px-3 py-1 rounded-full text-sm" style="background: rgba(0, 229, 160, 0.1); color: var(--accent);">+12.5%</span>
+              </div>
+              <div class="flex items-end gap-2 h-32 mb-6" id="chart-container"></div>
+              <div class="grid grid-cols-3 gap-4">
+                <div class="p-4 rounded-lg" style="background: var(--bg-elevated);">
+                  <p class="text-xs mb-1" style="color: var(--muted);">Users</p>
+                  <p class="text-lg font-bold">2,847</p>
+                </div>
+                <div class="p-4 rounded-lg" style="background: var(--bg-elevated);">
+                  <p class="text-xs mb-1" style="color: var(--muted);">Sessions</p>
+                  <p class="text-lg font-bold">12.4k</p>
+                </div>
+                <div class="p-4 rounded-lg" style="background: var(--bg-elevated);">
+                  <p class="text-xs mb-1" style="color: var(--muted);">Bounce</p>
+                  <p class="text-lg font-bold">24%</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="float-element" style="top: -20px; right: -20px;">
+            <div class="p-4 rounded-xl" style="background: var(--card); border: 1px solid var(--border);">
+              <p class="text-xs" style="color: var(--muted);">Conversions</p>
+              <p class="text-xl font-bold" style="color: var(--accent);">+847</p>
+            </div>
+          </div>
+          <div class="float-element" style="bottom: 40px; left: -30px; animation-delay: -3s;">
+            <div class="p-3 rounded-xl flex items-center gap-3" style="background: var(--card); border: 1px solid var(--border);">
+              <div class="w-8 h-8 rounded-full flex items-center justify-center" style="background: rgba(0, 229, 160, 0.2);">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2">
+                  <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/>
+                </svg>
+              </div>
+              <div>
+                <p class="text-xs" style="color: var(--muted);">Growth</p>
+                <p class="text-sm font-bold">+127% MTD</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Logo Scroll -->
+  <section class="py-16 px-6 overflow-hidden" style="border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);">
+    <p class="text-center text-sm mb-8" style="color: var(--muted);">Trusted by teams at</p>
+    <div class="relative">
+      <div class="logo-scroll">
+        <div class="flex items-center gap-16 px-8 opacity-50">
+          <span class="text-xl font-bold whitespace-nowrap" style="font-family: 'Space Grotesk';">Stripe</span>
+          <span class="text-xl font-bold whitespace-nowrap" style="font-family: 'Space Grotesk';">Vercel</span>
+          <span class="text-xl font-bold whitespace-nowrap" style="font-family: 'Space Grotesk';">Linear</span>
+          <span class="text-xl font-bold whitespace-nowrap" style="font-family: 'Space Grotesk';">Notion</span>
+          <span class="text-xl font-bold whitespace-nowrap" style="font-family: 'Space Grotesk';">Figma</span>
+          <span class="text-xl font-bold whitespace-nowrap" style="font-family: 'Space Grotesk';">Raycast</span>
+          <span class="text-xl font-bold whitespace-nowrap" style="font-family: 'Space Grotesk';">Supabase</span>
+          <span class="text-xl font-bold whitespace-nowrap" style="font-family: 'Space Grotesk';">Planetscale</span>
+        </div>
+        <div class="flex items-center gap-16 px-8 opacity-50">
+          <span class="text-xl font-bold whitespace-nowrap" style="font-family: 'Space Grotesk';">Stripe</span>
+          <span class="text-xl font-bold whitespace-nowrap" style="font-family: 'Space Grotesk';">Vercel</span>
+          <span class="text-xl font-bold whitespace-nowrap" style="font-family: 'Space Grotesk';">Linear</span>
+          <span class="text-xl font-bold whitespace-nowrap" style="font-family: 'Space Grotesk';">Notion</span>
+          <span class="text-xl font-bold whitespace-nowrap" style="font-family: 'Space Grotesk';">Figma</span>
+          <span class="text-xl font-bold whitespace-nowrap" style="font-family: 'Space Grotesk';">Raycast</span>
+          <span class="text-xl font-bold whitespace-nowrap" style="font-family: 'Space Grotesk';">Supabase</span>
+          <span class="text-xl font-bold whitespace-nowrap" style="font-family: 'Space Grotesk';">Planetscale</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Features Section -->
+  <section id="features" class="py-24 px-6">
+    <div class="max-w-7xl mx-auto">
+      <div class="text-center mb-16">
+        <h2 class="animate-on-scroll stagger-1 text-3xl sm:text-4xl lg:text-5xl font-bold mb-4">
+          Everything you need.<br><span style="color: var(--muted);">Nothing you don't.</span>
+        </h2>
+        <p class="animate-on-scroll stagger-2 text-lg max-w-2xl mx-auto" style="color: var(--muted);">
+          Built for teams who value their time. Get actionable insights without the complexity.
+        </p>
+      </div>
+
+      <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div class="animate-on-scroll stagger-1 feature-card">
+          <div class="feature-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+          </div>
+          <h3 class="text-xl font-bold mb-2">Real-time Data</h3>
+          <p style="color: var(--muted);">See what's happening on your site right now. No delays, no waiting for batch processing.</p>
+        </div>
+
+        <div class="animate-on-scroll stagger-2 feature-card">
+          <div class="feature-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>
+          </div>
+          <h3 class="text-xl font-bold mb-2">Custom Dashboards</h3>
+          <p style="color: var(--muted);">Drag and drop your way to the perfect view. Save multiple dashboards for different teams.</p>
+        </div>
+
+        <div class="animate-on-scroll stagger-3 feature-card">
+          <div class="feature-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+          </div>
+          <h3 class="text-xl font-bold mb-2">5-min Setup</h3>
+          <p style="color: var(--muted);">One script tag and you're done. Works with React, Vue, Next.js, and everything else.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Pricing Section -->
+  <section id="pricing" class="py-24 px-6">
+    <div class="max-w-6xl mx-auto">
+      <div class="text-center mb-12">
+        <h2 class="animate-on-scroll text-3xl sm:text-4xl lg:text-5xl font-bold mb-4">Simple, transparent pricing</h2>
+        <p class="animate-on-scroll text-lg max-w-2xl mx-auto mb-8" style="color: var(--muted);">Start free, scale when you need. No hidden fees, no surprises.</p>
+      </div>
+
+      <div class="grid md:grid-cols-3 gap-6">
+        <div class="animate-on-scroll stagger-1 pricing-card">
+          <h3 class="text-xl font-bold mb-2">Starter</h3>
+          <p class="text-sm mb-6" style="color: var(--muted);">Perfect for side projects</p>
+          <div class="mb-6">
+            <span class="text-4xl font-bold">$0</span>
+            <span style="color: var(--muted);">/month</span>
+          </div>
+          <ul class="space-y-3 mb-8">
+            <li class="flex items-center gap-3 text-sm"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>10,000 events/month</li>
+            <li class="flex items-center gap-3 text-sm"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>1 team member</li>
+          </ul>
+          <a href="https://wa.me/919313519783?text=Hi%2C%20I'm%20...%20I%20want%20to%20get%20started%20with%20the%20Starter%20plan" class="btn-secondary w-full whatsapp-cta" data-msg-template="Hi, I'm {name}. I want to get started with the Starter plan" target="_blank">Get Started</a>
+        </div>
+
+        <div class="animate-on-scroll stagger-2 pricing-card featured">
+          <h3 class="text-xl font-bold mb-2">Pro</h3>
+          <p class="text-sm mb-6" style="color: var(--muted);">For growing teams</p>
+          <div class="mb-6">
+            <span class="text-4xl font-bold">$49</span>
+            <span style="color: var(--muted);">/month</span>
+          </div>
+          <ul class="space-y-3 mb-8">
+            <li class="flex items-center gap-3 text-sm"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>500,000 events/month</li>
+            <li class="flex items-center gap-3 text-sm"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>Custom dashboards</li>
+          </ul>
+          <a href="https://wa.me/919313519783?text=Hi%2C%20I'm%20...%20I%20want%20to%20start%20a%20free%20trial%20for%20the%20Pro%20plan" class="btn-primary w-full whatsapp-cta" data-msg-template="Hi, I'm {name}. I want to start a free trial for the Pro plan" target="_blank">Start Free Trial</a>
+        </div>
+
+        <div class="animate-on-scroll stagger-3 pricing-card">
+          <h3 class="text-xl font-bold mb-2">Enterprise</h3>
+          <p class="text-sm mb-6" style="color: var(--muted);">For large organizations</p>
+          <div class="mb-6">
+            <span class="text-4xl font-bold">Custom</span>
+          </div>
+          <ul class="space-y-3 mb-8">
+            <li class="flex items-center gap-3 text-sm"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>Unlimited events</li>
+            <li class="flex items-center gap-3 text-sm"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>Dedicated support</li>
+          </ul>
+          <a href="https://wa.me/919313519783?text=Hi%2C%20I'm%20...%20I%20would%20like%20to%20contact%20sales" class="btn-secondary w-full whatsapp-cta" data-msg-template="Hi, I'm {name}. I would like to contact sales" target="_blank">Contact Sales</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="py-12 px-6" style="border-top: 1px solid var(--border);">
+    <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center">
+      <a href="#" class="flex items-center gap-2 text-xl font-bold mb-4 md:mb-0" style="font-family: 'Space Grotesk', sans-serif;">
+        <svg width="32" height="32" viewBox="0 0 32 32" fill="none"><rect width="32" height="32" rx="8" fill="var(--accent)"/><path d="M10 16L14 20L22 12" stroke="var(--bg)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Pulse
+      </a>
+      <p class="text-sm" style="color: var(--muted);">2024 Pulse Analytics. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <script>
+    // Chart Initialization
+    const chartData = [65, 40, 80, 55, 90, 45, 70, 85, 60, 95, 75, 50];
+    const chartContainer = document.getElementById('chart-container');
+    if (chartContainer) {
+      chartData.forEach((height, index) => {
+        const bar = document.createElement('div');
+        bar.className = 'chart-bar flex-1';
+        bar.style.height = `${height}%`;
+        chartContainer.appendChild(bar);
+      });
+    }
+
+    // Scroll Reveal
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) entry.target.classList.add('visible');
+      });
+    }, { threshold: 0.1 });
+    document.querySelectorAll('.animate-on-scroll').forEach(el => observer.observe(el));
+
+    // --- NAME INPUT LOGIC ---
+    const nameInput = document.getElementById('userName');
+    const waLinks = document.querySelectorAll('.whatsapp-cta');
+
+    function updateWhatsAppLinks() {
+      const name = nameInput.value.trim() || '...'; // Default to '...' if empty
+      
+      waLinks.forEach(link => {
+        // Get the template message from the data attribute
+        // e.g., "Hi, I'm {name}. I want to start a free trial"
+        const template = link.dataset.msgTemplate;
+        
+        // Replace {name} with the actual name
+        const message = template.replace('{name}', name);
+        
+        // Encode for URL
+        const encodedMessage = encodeURIComponent(message);
+        
+        // Update href
+        link.href = `https://wa.me/919313519783?text=${encodedMessage}`;
+      });
+    }
+
+    // Listen for typing in the input field
+    if (nameInput) {
+      nameInput.addEventListener('input', updateWhatsAppLinks);
+      // Run once on load to set default state
+      updateWhatsAppLinks(); 
+    }
+  </script>
+</body>
+</html>
